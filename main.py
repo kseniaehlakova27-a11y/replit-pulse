@@ -60,18 +60,42 @@ QUOTES = [
 
 ZEN_EMOJI = ["🧘", "🪷", "⛩️", "🗾", "🌸", "🍵", "🎋", "🌙", "🍃", "☯️"]
 
-def send_message(text: str) -> None:
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": CHAT_ID,
+def send_message(chat_id, text):
+    requests.post(f"{API_URL}/sendMessage", json={
+        "chat_id": chat_id,
         "text": text,
         "parse_mode": "HTML"
-    }
-    response = requests.post(url, json=payload, timeout=10)
-    response.raise_for_status()
-    print("Сообщение отправлено:", response.json()["ok"])
+    })
+
+def get_updates(offset=None):
+    params = {"timeout": 30}
+    if offset:
+        params["offset"] = offset
+    r = requests.get(f"{API_URL}/getUpdates", params=params, timeout=40)
+    return r.json().get("result", [])
+
+def main():
+    print("Бот запущен...")
+    offset = None
+    while True:
+        try:
+            updates = get_updates(offset)
+            for upd in updates:
+                offset = upd["update_id"] + 1
+                msg = upd.get("message")
+                if not msg:
+                    continue
+                chat_id = msg["chat"]["id"]
+                text = msg.get("text", "")
+                if text.startswith("/start"):
+                    send_message(chat_id, "Привет! Напиши /quote — пришлю цитату 🪷")
+                elif text.startswith("/quote"):
+                    quote = random.choice(QUOTES)
+                    emoji = random.choice(ZEN_EMOJI)
+                    send_message(chat_id, f"<i>«{quote}»</i> {emoji}")
+        except Exception as e:
+            print("Ошибка:", e)
+            time.sleep(3)
 
 if __name__ == "__main__":
-    quote = random.choice(QUOTES)
-    emoji = random.choice(ZEN_EMOJI)
-    send_message(f"<i>«{quote}»</i> {emoji}")
+    main()
