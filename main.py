@@ -1,9 +1,10 @@
 import os
 import random
+import time
 import requests
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-CHAT_ID = os.getenv("CHAT_ID")
+API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 QUOTES = [
     "Дорогу осилит идущий.",
